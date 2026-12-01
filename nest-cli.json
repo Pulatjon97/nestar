@@ -3,7 +3,7 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "apps/nestar-api/src",
   "compilerOptions": {
-    "deleteOutDir": true,
+    "deleteOutDir": false,
     "builder": "tsc",
     "tsConfigPath": "apps/nestar-api/tsconfig.app.json"
   },

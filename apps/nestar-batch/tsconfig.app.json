@@ -3,7 +3,8 @@
   "compilerOptions": {
     "declaration": false,
     "rootDir": "./src",
-    "outDir": "../../dist/apps/nestar-batch"
+    "outDir": "../../dist/apps/nestar-batch",
+    "tsBuildInfoFile": "../../dist/apps/nestar-batch/tsconfig.app.tsbuildinfo"
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist", "test", "**/*spec.ts"]
