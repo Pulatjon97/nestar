@@ -34,15 +34,16 @@ $ npm install
 ## Compile and run the project
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
+# Start the API server (open a first terminal)
 $ npm run start:dev
+# API: http://localhost:3007
 
-# production mode
-$ npm run start:prod
+# Start the batch server too (open a second terminal in this project)
+$ npm run start:dev:batch
+# Batch: http://localhost:3008
 ```
+
+Both servers can run at the same time because each listens on its own port. Stop either one with `Ctrl+C` in its terminal.
 
 ## Run tests
 
