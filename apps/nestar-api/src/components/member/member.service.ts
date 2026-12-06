@@ -21,3 +21,4 @@ export class MemberService {
 		return 'getMember executed!';
 	}
 }
+// 1-video boldi holos, qolganini darsdan keyin topshiraman
