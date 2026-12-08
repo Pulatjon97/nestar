@@ -18,7 +18,7 @@ export class MemberService {
 			return result;
 		} catch (err) {
 			console.log('Error, Service.model:', err);
-			throw new BadRequestException(Message.USED_MEMBER_NICK_OR_PHONE);
+			throw new BadRequestException(Message.USED_MEMBER_NICK_OR_PHONE );
 		}
 	} 
 	public async login(input: LoginInput): Promise<Member> {
