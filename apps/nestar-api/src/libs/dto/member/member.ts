@@ -22,7 +22,7 @@ export class Member {
 	@Field(() => String)
 	memberNick: string;
 
-	memberPAssword: string;
+	memberPassword: string;
 
 	@Field(() => String, { nullable: true })
 	memberFullName?: string;
