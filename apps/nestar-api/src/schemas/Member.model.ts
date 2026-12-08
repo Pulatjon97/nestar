@@ -15,7 +15,7 @@ const MemberSchema = new Schema(
 			default: MemberStatus.ACTIVE,
 		},
 
-		memberAuthType: { 
+		memberAuthType: {
 			type: String,
 			enum: MemberAuthType,
 			default: MemberAuthType.PHONE,
