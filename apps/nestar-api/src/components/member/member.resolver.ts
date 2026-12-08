@@ -1,15 +1,24 @@
-import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { InternalServerErrorException, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { InternalServerErrorException } from '@nestjs/common';
 import { MemberService } from './member.service';
 import { LoginInput, MemberInput } from '../../libs/dto/member/member.input';
 import { Member } from '../../libs/dto/member/member';
 
-@Resolver()
+@Resolver(() => Member)
 export class MemberResolver {
 	constructor(private readonly memberService: MemberService) {}
 
+	@ResolveField(() => Date)
+	public created(@Parent() member: Member & { createdAt?: Date }): Date {
+		return (member.created ?? member.createdAt) as Date;
+	}
+
+	@ResolveField(() => Date)
+	public updated(@Parent() member: Member & { updatedAt?: Date }): Date {
+		return (member.updated ?? member.updatedAt) as Date;
+	}
+
 	@Mutation(() => Member)
-	@UsePipes(ValidationPipe)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		try {
 			console.log('Mutation: signup');
@@ -22,7 +31,6 @@ export class MemberResolver {
 	}
 
 	@Mutation(() => Member)
-	@UsePipes(ValidationPipe)
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		try {
 			console.log('Mutation: login');
