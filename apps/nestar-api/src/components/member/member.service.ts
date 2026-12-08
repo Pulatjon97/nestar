@@ -18,7 +18,7 @@ export class MemberService {
 			return result;
 		} catch (err) {
 			console.log('Error, Service.model:', err);
-			throw new BadRequestException(err);
+			throw new BadRequestException(Message.USED_MEMBER_NICK_OR_PHONE);
 		}
 	} 
 	public async login(input: LoginInput): Promise<Member> {
@@ -34,8 +34,7 @@ export class MemberService {
 			throw new InternalServerErrorException(Message.BLOCKED_USER);
 		}
 
-		// TODO: Conmpare passwords
-		console.log("response", response);
+		// TODO: Compare hashed passwords once password hashing is implemented.
 		const isMatch = memberPassword === response.memberPassword;
 		if (!isMatch) {
 			throw new InternalServerErrorException(Message.WRONG_PASSWORD);
