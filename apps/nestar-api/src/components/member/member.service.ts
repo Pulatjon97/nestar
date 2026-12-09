@@ -5,24 +5,30 @@ import { Member } from '../../libs/dto/member/member';
 import { LoginInput, MemberInput } from '../../libs/dto/member/member.input';
 import { Message } from '../../libs/enums/common.enum';
 import { MemberStatus } from '../../libs/enums/member.enum';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable()
 export class MemberService {
-	constructor(@InjectModel('Member') private readonly memberModel: Model<Member>) {}
+	constructor(
+		@InjectModel('Member') private readonly memberModel: Model<Member>,
+		private authService: AuthService,
+	) {}
 
 	public async signup(input: MemberInput): Promise<Member> {
 		// TODO: Hash password
+		input.memberPassword = await this.authService.hashPassword(input.memberPassword);
 		try {
 			const result = await this.memberModel.create(input);
 			// TODO: Authentication via TOKEN
 			return result;
 		} catch (err) {
 			console.log('Error, Service.model:', err);
-			throw new BadRequestException(Message.USED_MEMBER_NICK_OR_PHONE );
+			throw new BadRequestException(Message.USED_MEMBER_NICK_OR_PHONE);
 		}
-	} 
+	}
 	public async login(input: LoginInput): Promise<Member> {
 		const { memberNick, memberPassword } = input;
+		console.log('input: ', input);
 		const response: Member | null = await this.memberModel
 			.findOne({ memberNick: memberNick })
 			.select('+memberPassword')
@@ -35,7 +41,7 @@ export class MemberService {
 		}
 
 		// TODO: Compare hashed passwords once password hashing is implemented.
-		const isMatch = memberPassword === response.memberPassword;
+		const isMatch = await this.authService.comparePassword(input.memberPassword, response.memberPassword);
 		if (!isMatch) {
 			throw new InternalServerErrorException(Message.WRONG_PASSWORD);
 		}
@@ -50,4 +56,3 @@ export class MemberService {
 		return 'getMember executed!';
 	}
 }
-// 1-video boldi holos, qolganini darsdan keyin topshiraman
