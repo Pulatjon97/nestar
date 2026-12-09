@@ -22,7 +22,7 @@ export class Member {
 	@Field(() => String)
 	memberNick: string;
 
-	memberPassword: string;
+	memberPassword?: string;
 
 	@Field(() => String, { nullable: true })
 	memberFullName?: string;
@@ -73,8 +73,11 @@ export class Member {
 	deletedAt?: Date;
 
 	@Field(() => Date)
-	created?: Date;
+	createdAt: Date;
 
 	@Field(() => Date)
-	updated?: Date;
+	updatedAt: Date;
+
+	@Field(() => String, { nullable: true })
+	accessToken?: string;
 }

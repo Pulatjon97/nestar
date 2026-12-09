@@ -1,4 +1,4 @@
-import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { MemberService } from './member.service';
 import { LoginInput, MemberInput } from '../../libs/dto/member/member.input';
 import { Member } from '../../libs/dto/member/member';
@@ -7,18 +7,9 @@ import { Member } from '../../libs/dto/member/member';
 export class MemberResolver {
 	constructor(private readonly memberService: MemberService) {}
 
-	@ResolveField(() => Date)
-	public created(@Parent() member: Member & { createdAt?: Date }): Date {
-		return (member.created ?? member.createdAt) as Date;
-	}
-
-	@ResolveField(() => Date)
-	public updated(@Parent() member: Member & { updatedAt?: Date }): Date {
-		return (member.updated ?? member.updatedAt) as Date;
-	}
-
 	@Mutation(() => Member)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
+		console.log('Mutation: signup');
 		return this.memberService.signup(input);
 	}
 

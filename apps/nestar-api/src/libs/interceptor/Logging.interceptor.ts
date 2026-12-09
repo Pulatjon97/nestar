@@ -1,6 +1,5 @@
 import { Injectable, NestInterceptor, ExecutionContext, CallHandler, Logger } from '@nestjs/common';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
-import { stringify } from 'querystring';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
@@ -18,8 +17,7 @@ export class LoggingInterceptor implements NestInterceptor {
 		} else if (requestType === 'graphql') {
 			/* (2) Print Request */
 			const gqlContetxt = GqlExecutionContext.create(context);
-			console.log('gqlContetxt', gqlContetxt.getContext().req.body);
-			this.logger.log(`${stringify(gqlContetxt.getContext().req.body)}`, 'REQUEST');
+			this.logger.log(`${this.stringify(gqlContetxt.getContext().req.body)}`, 'REQUEST');
 			/* (2) Errors handing via GraphQL */
 
 			/*(3) No Errors giving Response below */
