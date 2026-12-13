@@ -7,7 +7,7 @@ const ViewSchema = new Schema(
 			type: String,
 			enum: ViewGroup,
 			required: true,
-		},
+		}, 
 
 		viewRefId: {
 			type: Schema.Types.ObjectId,

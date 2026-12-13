@@ -5,12 +5,13 @@ import { Member } from '../../libs/dto/member/member';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
-import { ObjectId } from 'bson';
+import type { ObjectId } from 'mongoose';
 import { MemberType } from '../../libs/enums/member.enum';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { MemberUpdate } from '../../libs/dto/member/member.update';
 import { shapeIntoMongoObjectId } from '../../libs/config';
+import { WithoutGuard } from '../auth/guards/without.guard';
 
 @Resolver(() => Member)
 export class MemberResolver {
@@ -45,7 +46,7 @@ export class MemberResolver {
 		return `Hi ${authMember.memberNick}, you are ${authMember.memberType} (memberId: ${authMember._id})`;
 	}
 
-	// (3) Authenticated  
+	// (3) Authenticated
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
 	public async updateMember(
@@ -56,13 +57,14 @@ export class MemberResolver {
 		delete input._id;
 		return this.memberService.updateMember(memberId, input);
 	}
-
+	@UseGuards(WithoutGuard)
 	@Query(() => Member)
-public async getMember(@Args('memberId') input: string): Promise<Member> {
-  console.log('Query: getMember');
-  const targetId = shapeIntoMongoObjectId(input);
-  return this.memberService.getMember(targetId);
-}
+	public async getMember(@Args('memberId') input: string, @AuthMember('_id') memberId: ObjectId): Promise<Member> {
+		console.log('Query: getMember');
+		console.log('memberId', memberId);
+		const targetId = shapeIntoMongoObjectId(input);
+		return this.memberService.getMember(memberId, targetId);
+	}
 
 	/** ADMIN */
 	// Authorization: ADMIN
