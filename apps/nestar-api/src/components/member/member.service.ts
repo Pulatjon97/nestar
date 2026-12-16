@@ -11,7 +11,6 @@ import type { ObjectId } from 'mongoose';
 import { ViewService } from '../view/view.service';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { StatisticModifier, T } from '../../libs/types/common';
-import { ReadVResult } from 'fs';
 
 @Injectable()
 export class MemberService {
@@ -130,7 +129,7 @@ export class MemberService {
 
 		const result = await this.memberModel
 			.aggregate([
-				{ $match: match },
+				{ $match: match }, 
 				{ $sort: sort },
 				{
 					$facet: {
