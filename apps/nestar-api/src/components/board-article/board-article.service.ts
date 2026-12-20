@@ -34,7 +34,7 @@ export class BoardArticleService {
 				_id: memberId,
 				targetKey: 'memberArticles',
 				modifier: 1,
-			});
+			}); 
 
 			return result;
 		} catch (err) {
