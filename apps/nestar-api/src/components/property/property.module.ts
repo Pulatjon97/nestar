@@ -20,5 +20,6 @@ import { MemberModule } from '../member/member.module';
 		MemberModule,
 	],
 	providers: [PropertyResolver, PropertyService],
+	exports: [PropertyService], // so other modules (comment, like) can use PropertyService
 })
 export class PropertyModule {}

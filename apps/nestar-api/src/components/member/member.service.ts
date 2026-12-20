@@ -155,8 +155,8 @@ export class MemberService {
 	public async memberStatsEditor(input: StatisticModifier): Promise<Member> {
 		const { _id, targetKey, modifier } = input;
 		return await this.memberModel
-			.findOneAndUpdate(
-				_id,
+			.findByIdAndUpdate(
+				_id, // find the member by id
 				{
 					$inc: { [targetKey]: modifier },
 				},
