@@ -4,10 +4,10 @@ import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/prop
 import type { ObjectId } from 'mongoose';
 
 @InputType()
-export class PropertyUpdate {
+export class PropertyUpdate {  // Input of updateProperty and updatePropertyByAdmin
 	@IsNotEmpty()
 	@Field(() => String)
-	_id: ObjectId;
+	_id: ObjectId;  // Required: which property to change
 
 	@IsOptional()
 	@Field(() => PropertyType, { nullable: true })
@@ -15,7 +15,7 @@ export class PropertyUpdate {
 
 	@IsOptional()
 	@Field(() => PropertyStatus, { nullable: true })
-	propertyStatus?: PropertyStatus;
+	propertyStatus?: PropertyStatus;  // ACTIVE, SOLD or DELETE
 
 	@IsOptional()
 	@Field(() => PropertyLocation, { nullable: true })
@@ -68,9 +68,9 @@ export class PropertyUpdate {
 	@Field(() => Boolean, { nullable: true })
 	propertyRent?: boolean;
 
-	soldAt?: Date;
+	soldAt?: Date;  // No @Field: the client can't send it, only the server sets it
 
-	deletedAt?: Date;
+	deletedAt?: Date;  // No @Field: the client can't send it, only the server sets it
 
 	@IsOptional()
 	@Field(() => Date, { nullable: true })

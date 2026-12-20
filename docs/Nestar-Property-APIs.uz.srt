@@ -1,0 +1,299 @@
+1
+00:00:00,250 --> 00:00:04,530
+Bu darsda Nestar loyihasidagi Property GraphQL API'larini ko'rib chiqamiz.
+
+2
+00:00:05,080 --> 00:00:10,636
+Avval mehmon va agent uchun to'rtta API: getProperty, updateProperty, getProperties va getAgentProperties.
+
+3
+00:00:11,186 --> 00:00:17,594
+Keyin admin uchun uchta API: hamma mulklarni ko'rish, ularni o'zgartirish va bazadan butunlay o'chirish.
+
+4
+00:00:18,144 --> 00:00:21,572
+Har bir so'rov bir xil yo'ldan o'tadi.
+
+5
+00:00:22,122 --> 00:00:25,126
+Postman GraphQL so'rovini localhost:3007/graphql manziliga yuboradi.
+
+6
+00:00:25,676 --> 00:00:29,530
+Birinchi guard ishlaydi: tokenni va a'zoning rolini tekshiradi.
+
+7
+00:00:30,080 --> 00:00:35,636
+Keyin resolver argumentlarni oladi, id ni ObjectId ga aylantiradi va servisni chaqiradi.
+
+8
+00:00:36,186 --> 00:00:41,743
+Service ichida biznes mantiq bor. U Mongoose model orqali MongoDB bilan ishlaydi.
+
+9
+00:00:42,293 --> 00:00:47,849
+Guard ikki xil. WithoutGuard bilan hamma kira oladi, hatto tokensiz mehmon ham.
+
+10
+00:00:48,399 --> 00:00:54,806
+RolesGuard bilan esa token majburiy, va faqat @Roles da yozilgan AGENT yoki ADMIN o'tadi.
+
+11
+00:00:55,356 --> 00:01:00,913
+@AuthMember esa tekshirilgan tokendan a'zoning _id sini beradi. Klient uni soxtalashtira olmaydi.
+
+12
+00:01:01,463 --> 00:01:06,594
+getProperty bitta mulkni ochadi. WithoutGuard sababli uni mehmon ham chaqira oladi.
+
+13
+00:01:07,144 --> 00:01:12,700
+propertyId string bo'lib keladi, memberId esa tokendan olinadi. Mehmonda u null bo'ladi.
+
+14
+00:01:13,250 --> 00:01:16,679
+shapeIntoMongoObjectId stringni MongoDB tushunadigan ObjectId turiga aylantiradi.
+
+15
+00:01:17,229 --> 00:01:20,657
+Keyin ikkalasi ham servisdagi getProperty metodiga uzatiladi.
+
+16
+00:01:21,207 --> 00:01:27,189
+Qidiruv sharti: shu _id va status faqat ACTIVE. Sotilgan yoki o'chirilgan mulk topilmaydi.
+
+17
+00:01:27,739 --> 00:01:33,721
+lean() Mongoose hujjati emas, oddiy JavaScript obyekt qaytaradi. Unga yangi maydon qo'shsa bo'ladi.
+
+18
+00:01:34,271 --> 00:01:36,921
+Mulk topilmasa, NO_DATA_FOUND xatosi qaytadi.
+
+19
+00:01:37,471 --> 00:01:42,177
+A'zo tizimga kirgan bo'lsa, recordView bu ko'rishni views kolleksiyasiga yozadi.
+
+20
+00:01:42,727 --> 00:01:47,432
+Birinchi ko'rish bo'lsa, propertyViews bittaga oshadi: uch edi, to'rt bo'ldi.
+
+21
+00:01:47,982 --> 00:01:53,113
+Shu a'zo sahifani qayta ochsa, recordView null qaytaradi va hisob o'zgarmaydi.
+
+22
+00:01:53,663 --> 00:01:59,219
+Oxirida mulk egasi, ya'ni agent ma'lumotlari memberData ga qo'shiladi va javob qaytadi.
+
+23
+00:01:59,769 --> 00:02:05,751
+updateProperty da agent o'z mulkini o'zgartiradi. Avval status, soldAt va deletedAt ajratib olinadi.
+
+24
+00:02:06,301 --> 00:02:11,432
+Qidiruvda uchta shart bor: mulkning _id si, memberId va ACTIVE status.
+
+25
+00:02:11,982 --> 00:02:16,262
+memberId sharti tufayli agent boshqa agentning mulkini o'zgartira olmaydi.
+
+26
+00:02:16,812 --> 00:02:21,517
+Status SOLD yoki DELETE bo'lsa, moment yordamida hozirgi vaqt olinadi.
+
+27
+00:02:22,067 --> 00:02:26,772
+findOneAndUpdate topadi va o'zgartiradi. new: true esa yangilangan hujjatni qaytaradi.
+
+28
+00:02:27,322 --> 00:02:30,326
+Hech narsa topilmasa, UPDATE_FAILED xatosi qaytadi.
+
+29
+00:02:30,876 --> 00:02:35,155
+Sotilgan yoki o'chirilgan bo'lsa, agentning memberProperties soni bittaga kamayadi.
+
+30
+00:02:35,705 --> 00:02:41,687
+Eslatma: soldAt va deletedAt input ga yozilmagani uchun bazada saqlanmaydi. Kod videodagidek qoldirildi.
+
+31
+00:02:42,237 --> 00:02:46,517
+getProperties bu ommaviy ro'yxat. Klient filtrlarni search obyektida yuboradi.
+
+32
+00:02:47,067 --> 00:02:51,347
+locationList $in ga aylanadi: ro'yxatdagi istalgan joy mos keladi.
+
+33
+00:02:51,897 --> 00:02:57,028
+pricesRange esa $gte va $lte bo'ladi: narx shu oraliqda bo'lishi kerak.
+
+34
+00:02:57,578 --> 00:03:02,283
+text esa propertyTitle ichida $regex bilan qidiriladi, katta-kichik harfga qaramaydi.
+
+35
+00:03:02,833 --> 00:03:08,389
+options esa $or bilan: barter yoki rent, kamida bittasi true bo'lsa yetadi.
+
+36
+00:03:08,939 --> 00:03:16,198
+Qolgan filtrlar ham shunday: xonalar, yotoqlar va tur $in bilan, maydon va sana esa oraliq bilan.
+
+37
+00:03:16,748 --> 00:03:22,730
+match boshida faqat ACTIVE mulklarni oladi. sort kelmasa createdAt bo'yicha, eng yangisi birinchi.
+
+38
+00:03:23,280 --> 00:03:29,262
+shapeMatchQuery filtrlarni ham match ga qo'shadi: SEOUL yoki BUSAN, narx 500 000 gacha.
+
+39
+00:03:29,812 --> 00:03:36,219
+1-bosqich $match: mos kelmaganlar tashlanadi. Jeju joyi, 620 000 narx va SOLD status o'tmaydi.
+
+40
+00:03:36,769 --> 00:03:39,772
+Qolgan to'rtta mulk keyingi bosqichga o'tadi.
+
+41
+00:03:40,322 --> 00:03:44,602
+2-bosqich $sort: bu misolda propertyPrice bo'yicha, arzonidan qimmatiga qarab.
+
+42
+00:03:45,152 --> 00:03:50,709
+3-bosqich $facet: bitta kirishni oladi va bir-biriga bog'liq bo'lmagan ikkita pipeline ishlatadi.
+
+43
+00:03:51,259 --> 00:03:59,794
+list da sahifalash: 2-sahifa, limit 2. $skip = (2 − 1) × 2 = 2, ya'ni ikkitasi o'tkazib yuboriladi.
+
+44
+00:04:00,344 --> 00:04:06,326
+lookupMember har bir mulkka egasini memberData qilib qo'shadi, $unwind esa massivni obyektga aylantiradi.
+
+45
+00:04:06,876 --> 00:04:11,155
+metaCounter esa sahifaga qaramaydi va hammasini sanaydi: total 4.
+
+46
+00:04:11,705 --> 00:04:17,687
+aggregate har doim massiv qaytaradi. Shuning uchun result[0], ya'ni list va metaCounter qaytariladi.
+
+47
+00:04:18,237 --> 00:04:23,368
+getAgentProperties: agent faqat o'z mulklarini ko'radi. DELETE ni so'rash esa taqiqlangan.
+
+48
+00:04:23,918 --> 00:04:29,049
+memberId tokendan olinadi. Status berilmasa $ne: DELETE, ya'ni o'chirilganlardan boshqa hammasi.
+
+49
+00:04:29,599 --> 00:04:35,155
+Sort va direction getProperties bilan bir xil: odatda createdAt, eng yangisi birinchi.
+
+50
+00:04:35,705 --> 00:04:41,262
+Qolgani ham bir xil: $match, $sort, $facet, va natija list va metaCounter.
+
+51
+00:04:41,812 --> 00:04:46,091
+Endi admin API'lari. Hammasi @Roles(MemberType.ADMIN) va RolesGuard bilan himoyalangan.
+
+52
+00:04:46,641 --> 00:04:50,921
+getAllPropertiesByAdmin bo'sh match bilan boshlanadi: hamma agentlarning hamma mulklari.
+
+53
+00:04:51,471 --> 00:04:55,326
+Status berilsa, faqat shu statusdagilar qoladi. Masalan, ACTIVE.
+
+54
+00:04:55,876 --> 00:05:00,155
+Joylar ro'yxati berilsa, $in bilan faqat shu joylar qoladi.
+
+55
+00:05:00,705 --> 00:05:06,262
+Natija yana list va metaCounter ko'rinishida qaytadi. Admin panel shu ro'yxatni ko'rsatadi.
+
+56
+00:05:06,812 --> 00:05:11,517
+updatePropertyByAdmin deyarli updateProperty bilan bir xil, lekin qidiruvda memberId yo'q.
+
+57
+00:05:12,067 --> 00:05:16,347
+Shuning uchun admin istalgan agentning ACTIVE mulkini o'zgartira oladi.
+
+58
+00:05:16,897 --> 00:05:22,028
+Mulk ACTIVE bo'lmasa yoki id noto'g'ri bo'lsa, Update is failed! qaytadi.
+
+59
+00:05:22,578 --> 00:05:26,857
+Hisob kamayganda adminniki emas, mulk egasining soni kamayadi: result.memberId.
+
+60
+00:05:27,407 --> 00:05:31,687
+Mulkning hayoti: yaratilganda ACTIVE, keyin SOLD yoki DELETE bo'ladi.
+
+61
+00:05:32,237 --> 00:05:37,794
+DELETE bu soft delete: mulk sotuvdan chiqadi, lekin ma'lumot hali bazada turadi.
+
+62
+00:05:38,344 --> 00:05:43,474
+removePropertyByAdmin mutation, uni faqat ADMIN chaqira oladi va u propertyId oladi.
+
+63
+00:05:44,024 --> 00:05:50,006
+Servis faqat DELETE statusidagi mulkni qidiradi. Bu xavfsizlik qoidasi: faol mulk tasodifan o'chmaydi.
+
+64
+00:05:50,556 --> 00:05:54,836
+findOneAndDelete hujjatni bazadan butunlay o'chiradi. Bu esa hard delete.
+
+65
+00:05:55,386 --> 00:06:00,943
+Mulk hali DELETE bo'lmasa, Remove failed! qaytadi. Avval statusni DELETE qilish kerak.
+
+66
+00:06:01,493 --> 00:06:05,772
+Endi bugun Postmanda uchragan xatolar va ularning yechimini ko'ramiz.
+
+67
+00:06:06,322 --> 00:06:11,028
+Birinchisi: operatsiya nomi qavs ichida yozilgan edi. Uni qavslarsiz yozamiz.
+
+68
+00:06:11,578 --> 00:06:17,560
+Ikkinchisi: bitta so'rov ikki marta yozilgan edi, ikkinchi nusxa esa input: null yuborgan.
+
+69
+00:06:18,110 --> 00:06:22,389
+Uchinchisi: token buzilgan edi. O'zgaruvchiga faqat toza tokenni qo'yamiz.
+
+70
+00:06:22,939 --> 00:06:28,496
+To'rtinchisi: Admin akkaunt USER turida edi. Uni ADMIN qilib, yangi token olamiz.
+
+71
+00:06:29,046 --> 00:06:32,900
+Beshinchisi: o'chirishdan oldin mulk DELETE statusida bo'lishi kerak.
+
+72
+00:06:33,450 --> 00:06:36,453
+Xulosa. Mehmon uchun: getProperty va getProperties.
+
+73
+00:06:37,003 --> 00:06:41,283
+Agent uchun: updateProperty va getAgentProperties, faqat o'z mulklari bilan.
+
+74
+00:06:41,833 --> 00:06:47,389
+Admin uchun: hamma mulklarni ko'rish, o'zgartirish va DELETE dan keyin butunlay o'chirish.
+
+75
+00:06:47,939 --> 00:06:54,496
+Batafsil tushuntirish PDF faylda, qisqa izohlar esa VS Code dagi kod yonida.

@@ -3,7 +3,7 @@ import type { ObjectId } from 'mongoose';
 import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum';
 import { Member, TotalCounter } from '../member/member';
 
-@ObjectType()
+@ObjectType()  // A GraphQL output type (what the API returns)
 export class Property {
 	@Field(() => String)
 	_id: ObjectId;
@@ -60,7 +60,7 @@ export class Property {
 	propertyRent: boolean;
 
 	@Field(() => String)
-	memberId: ObjectId;
+	memberId: ObjectId;  // The agent who owns the property
 
 	@Field(() => Date, { nullable: true })
 	soldAt?: Date;
@@ -80,14 +80,14 @@ export class Property {
 	/** from aggregation **/ 
 
 	@Field(() => Member, { nullable: true })
-	memberData?: Member;
+	memberData?: Member;  // Owner details, filled by getMember or $lookup
 }
 
-@ObjectType()
-export class Properties {
+@ObjectType()  // A GraphQL output type (what the API returns)
+export class Properties {  // A paged list result
 	@Field(() => [Property])
-	list: Property[];
+	list: Property[];  // The properties of the current page
 
 	@Field(() => [TotalCounter], { nullable: true })
-	metaCounter: TotalCounter[];
+	metaCounter: TotalCounter[];  // [{ total }] = how many match in all pages
 }

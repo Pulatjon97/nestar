@@ -70,7 +70,7 @@ export class PropertyInput {
 }
 
 @InputType()
-export class PricesRange {
+export class PricesRange {  // A min-max price filter
 	@Field(() => Int)
 	start: number;
 
@@ -79,7 +79,7 @@ export class PricesRange {
 }
 
 @InputType()
-export class SquaresRange {
+export class SquaresRange {  // A min-max size filter
 	@Field(() => Int)
 	start: number;
 
@@ -88,7 +88,7 @@ export class SquaresRange {
 }
 
 @InputType()
-export class PeriodsRange {
+export class PeriodsRange {  // A from-to date filter (createdAt)
 	@Field(() => Date)
 	start: Date;
 
@@ -97,31 +97,31 @@ export class PeriodsRange {
 }
 
 @InputType()
-class PISearch {
+class PISearch {  // Search filters for getProperties (not exported: only used inside this file)
 	@IsOptional()
 	@Field(() => String, { nullable: true })
 	memberId?: ObjectId;
 
 	@IsOptional()
 	@Field(() => [PropertyLocation], { nullable: true })
-	locationList?: PropertyLocation[];
+	locationList?: PropertyLocation[];  // e.g. [SEOUL, BUSAN]
 
 	@IsOptional()
 	@Field(() => [PropertyType], { nullable: true })
-	typeList?: PropertyType[];
+	typeList?: PropertyType[];  // e.g. [APARTMENT, VILLA]
 
 	@IsOptional()
 	@Field(() => [Int], { nullable: true })
-	roomsList?: Number[];
+	roomsList?: Number[];  // e.g. [2, 3]
 
 	@IsOptional()
 	@Field(() => [Int], { nullable: true })
-	bedsList?: Number[];
+	bedsList?: Number[];  // e.g. [1, 2]
 
 	@IsOptional()
-	@IsIn(availableOptions, { each: true })
+	@IsIn(availableOptions, { each: true })  // Each option must be propertyBarter or propertyRent
 	@Field(() => [String], { nullable: true })
-	options?: string[];
+	options?: string[];  // Boolean fields that must be true (combined with $or)
 
 	@IsOptional()
 	@Field(() => PricesRange, { nullable: true })
@@ -137,101 +137,101 @@ class PISearch {
 
 	@IsOptional()
 	@Field(() => String, { nullable: true })
-	text?: string;
+	text?: string;  // Searched inside propertyTitle
 }
 
 @InputType()
-export class PropertiesInquiry {
+export class PropertiesInquiry {  // Input of getProperties: paging + sort + filters
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	page: number;
+	page: number;  // Which page (starts at 1)
 
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	limit: number;
+	limit: number;  // How many items per page
 
 	@IsOptional()
-	@IsIn(availablePropertySorts)
+	@IsIn(availablePropertySorts)  // Only fields listed in config.ts can be sorted by
 	@Field(() => String, { nullable: true })
-	sort?: string;
+	sort?: string;  // Field to sort by; default createdAt
 
 	@IsOptional()
 	@Field(() => Direction, { nullable: true })
-	direction?: Direction;
+	direction?: Direction;  // ASC (1) or DESC (-1); default DESC
 
 	@IsNotEmpty()
 	@Field(() => PISearch)
-	search: PISearch;
+	search: PISearch;  // Required, but can be an empty object {}
 }
 
 @InputType()
-class APISearch {
+class APISearch {  // Agent filter: only by status
 	@IsOptional()
 	@Field(() => PropertyStatus, { nullable: true })
 	propertyStatus?: PropertyStatus;
 }
 
 @InputType()
-export class AgentPropertiesInquiry {
+export class AgentPropertiesInquiry {  // Input of getAgentProperties
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	page: number;
+	page: number;  // Which page (starts at 1)
 
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	limit: number;
+	limit: number;  // How many items per page
 
 	@IsOptional()
-	@IsIn(availablePropertySorts)
+	@IsIn(availablePropertySorts)  // Only fields listed in config.ts can be sorted by
 	@Field(() => String, { nullable: true })
-	sort?: string;
+	sort?: string;  // Field to sort by; default createdAt
 
 	@IsOptional()
 	@Field(() => Direction, { nullable: true })
-	direction?: Direction;
+	direction?: Direction;  // ASC (1) or DESC (-1); default DESC
 
 	@IsNotEmpty()
 	@Field(() => APISearch)
-	search: APISearch;
+	search: APISearch;  // {} = all of the agent's properties except DELETE
 }
 
 @InputType()
-class ALPISearch {
+class ALPISearch {  // Admin filters: status and locations
 	@IsOptional()
 	@Field(() => PropertyStatus, { nullable: true })
 	propertyStatus?: PropertyStatus;
 
 	@IsOptional()
 	@Field(() => [PropertyLocation], { nullable: true })
-	propertyLocationList?: PropertyLocation[];
+	propertyLocationList?: PropertyLocation[];  // Admin can filter by several locations
 }
 
 @InputType()
-export class AllPropertiesInquiry {
+export class AllPropertiesInquiry {  // Input of getAllPropertiesByAdmin
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	page: number;
+	page: number;  // Which page (starts at 1)
 
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	limit: number;
+	limit: number;  // How many items per page
 
 	@IsOptional()
-	@IsIn(availablePropertySorts)
+	@IsIn(availablePropertySorts)  // Only fields listed in config.ts can be sorted by
 	@Field(() => String, { nullable: true })
-	sort?: string;
+	sort?: string;  // Field to sort by; default createdAt
 
 	@IsOptional()
 	@Field(() => Direction, { nullable: true })
-	direction?: Direction;
+	direction?: Direction;  // ASC (1) or DESC (-1); default DESC
 
 	@IsNotEmpty()
 	@Field(() => ALPISearch)
-	search: ALPISearch;
+	search: ALPISearch;  // {} = every property in the database
 }

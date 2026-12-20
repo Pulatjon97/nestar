@@ -3,8 +3,8 @@ import { ObjectId } from 'bson';
 export const availableAgentSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews', 'memberRank'];
 export const availableMemberSorts = ['createdAt', 'updatedAt', 'memberLikes', 'memberViews'];
 
-export const availableOptions = ['propertyBarter', 'propertyRent'];
-export const availablePropertySorts = [
+export const availableOptions = ['propertyBarter', 'propertyRent'];  // Allowed values for search.options
+export const availablePropertySorts = [  // Fields a client may sort properties by
 	'createdAt',
 	'updatedAt',
 	'propertyLikes',
@@ -12,6 +12,9 @@ export const availablePropertySorts = [
 	'propertyRank',
 	'propertyPrice',
 ];
+
+export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleLikes', 'articleViews'];  // Fields a client may sort articles by
+export const availableCommentSorts = ['createdAt', 'updatedAt'];  // Fields a client may sort comments by
 
 /** IMAGE CONFIGURATION **/
 import { v4 as uuidv4 } from 'uuid';
@@ -23,15 +26,15 @@ export const getSerialForImage = (filename: string) => {
 	return uuidv4() + ext;
 };
 
-export const shapeIntoMongoObjectId = (target: any) => {
+export const shapeIntoMongoObjectId = (target: any) => {  // String id -> ObjectId; leaves an ObjectId as it is
 	return typeof target === 'string' ? new ObjectId(target) : target;
 };
 
-export const lookupMember = {
+export const lookupMember = {  // Reusable $lookup stage: joins the owner as memberData
 	$lookup: {
-		from: 'members',
-		localField: 'memberId',
-		foreignField: '_id',
-		as: 'memberData',
+		from: 'members',  // Collection to join
+		localField: 'memberId',  // Field in properties
+		foreignField: '_id',  // Matching field in members
+		as: 'memberData',  // Name of the new array field
 	},
 };
