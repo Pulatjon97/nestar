@@ -19,17 +19,17 @@ import { ViewService } from '../view/view.service';
 @Injectable()
 export class BoardArticleService {
 	constructor(
-		@InjectModel('BoardArticle') private readonly boardArticleModel: Model<BoardArticle>, // modulda ro'yxatdan o'tgan model
+		@InjectModel('BoardArticle') private readonly boardArticleModel: Model<BoardArticle>, // the model registered in the module
 		private readonly memberService: MemberService,
 		private readonly viewService: ViewService,
 	) {}
 
 	public async createBoardArticle(memberId: ObjectId, input: BoardArticleInput): Promise<BoardArticle> {
-		input.memberId = memberId; // muallif (DTO'da @Field yo'q — frontend yubora olmaydi)
-		// createdan oldin muallifni inputning ichiga qo'shib qo'yamiz.
+		input.memberId = memberId; // the author (the DTO has no @Field — the frontend cannot send it)
+		// Before create, we put the author inside the input.
 		try {
-			const result = await this.boardArticleModel.create(input); // bazaga yangi maqola
-			// muallifning maqolalar soni +1
+			const result = await this.boardArticleModel.create(input); // new article in the database
+			// the author's article count +1
 			await this.memberService.memberStatsEditor({
 				_id: memberId,
 				targetKey: 'memberArticles',
@@ -44,29 +44,29 @@ export class BoardArticleService {
 	}
 
 	public async getBoardArticle(memberId: ObjectId, articleId: ObjectId): Promise<BoardArticle> {
-		// faqat ACTIVE maqola — o'chirilgani ko'rinmaydi
+		// only ACTIVE articles — deleted ones are not shown
 		const search: T = {
 			_id: articleId,
 			articleStatus: BoardArticleStatus.ACTIVE,
 		};
 
-		// .lean() → oddiy JS obyekt: keyin memberData qo'shish va articleViews++ qilish mumkin
+		// .lean() → plain JS object: so we can add memberData and do articleViews++ later
 		const targetBoardArticle: BoardArticle = await this.boardArticleModel.findOne(search).lean().exec();
 		if (!targetBoardArticle) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
-		// login qilgan bo'lsa — ko'rishni yozamiz
+		// if logged in — record the view
 		if (memberId) {
 			const viewInput = { memberId: memberId, viewRefId: articleId, viewGroup: ViewGroup.ARTICLE };
-			const newView = await this.viewService.recordView(viewInput); // oldin ko'rmagan bo'lsa yangi View, aks holda null
+			const newView = await this.viewService.recordView(viewInput); // a new View if not viewed before, otherwise null
 			if (newView) {
-				await this.boardArticleStatsEditor({ _id: articleId, targetKey: 'articleViews', modifier: 1 }); // bazada +1
-				targetBoardArticle.articleViews++; // qo'ldagi obyektda ham +1 (u oshirishdan oldin olingan)
+				await this.boardArticleStatsEditor({ _id: articleId, targetKey: 'articleViews', modifier: 1 }); // +1 in the database
+				targetBoardArticle.articleViews++; // +1 in the local object too (it was fetched before the increment)
 			}
 
-			// meLiked — keyingi darslarda
+			// meLiked — in later lessons
 		}
 
-		// muallif ma'lumoti; null → muallif profiliga view yozilmasin
+		// author data; null → don't record a view on the author's profile
 		targetBoardArticle.memberData = await this.memberService.getMember(null, targetBoardArticle.memberId);
 		return targetBoardArticle;
 	}
@@ -74,16 +74,16 @@ export class BoardArticleService {
 	public async updateBoardArticle(memberId: ObjectId, input: BoardArticleUpdate): Promise<BoardArticle> {
 		const { _id, articleStatus } = input;
 
-		// shart: shu id + faqat o'zining maqolasi (memberId) + faqat ACTIVE
+		// condition: this id + only their own article (memberId) + only ACTIVE
 		const result = await this.boardArticleModel
 			.findOneAndUpdate({ _id: _id, memberId: memberId, articleStatus: BoardArticleStatus.ACTIVE }, input, {
-				new: true, // yangilangan holatni qaytaradi
+				new: true, // returns the updated document
 			})
 			.exec();
-		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED); // boshqaniki / ACTIVE emas / yo'q
+		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED); // someone else's / not ACTIVE / not found
 
-		// soft delete bo'lsa — muallifning maqolalar soni -1
-		// (property'dagidek sana yozilmaydi, shuning uchun soldAt kabi xato yo'q)
+		// if it is a soft delete — the author's article count -1
+		// (unlike property, no date is written, so there is no soldAt-style bug)
 		if (articleStatus === BoardArticleStatus.DELETE) {
 			await this.memberService.memberStatsEditor({
 				_id: memberId,
@@ -97,31 +97,31 @@ export class BoardArticleService {
 
 	public async getBoardArticles(memberId: ObjectId, input: BoardArticlesInquiry): Promise<BoardArticles> {
 		const { articleCategory, text } = input.search;
-		const match: T = { articleStatus: BoardArticleStatus.ACTIVE }; // boshlang'ich filtr: faqat aktiv
-		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC }; // standart: eng yangisi birinchi
+		const match: T = { articleStatus: BoardArticleStatus.ACTIVE }; // starting filter: active only
+		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC }; // default: newest first
 
-		// filtrlar — shapeMatchQuery o'rniga shu yerning o'zida (maydon kam)
+		// filters — built right here instead of shapeMatchQuery (few fields)
 		if (articleCategory) match.articleCategory = articleCategory; // FREE / RECOMMEND / NEWS / HUMOR
-		if (text) match.articleTitle = { $regex: new RegExp(text, 'i') }; // sarlavhada qidirish, harf katta-kichikligi farqsiz
+		if (text) match.articleTitle = { $regex: new RegExp(text, 'i') }; // search in the title, case-insensitive
 		if (input.search?.memberId) {
-			match.memberId = shapeIntoMongoObjectId(input.search.memberId); // aggregation'da string → ObjectId shart
+			match.memberId = shapeIntoMongoObjectId(input.search.memberId); // in aggregation, string → ObjectId is required
 		}
 		console.log('match:', match);
 
 		const result = await this.boardArticleModel
 			.aggregate([
-				{ $match: match }, // filtr
-				{ $sort: sort }, // tartiblash
+				{ $match: match }, // filter
+				{ $sort: sort }, // sorting
 				{
 					$facet: {
 						list: [
-							{ $skip: (input.page - 1) * input.limit }, // oldingi sahifalarni tashlab ketish
-							{ $limit: input.limit }, // shu sahifadagi miqdor
-							// meLiked — keyingi darslarda
-							lookupMember, // muallifni ulash → memberData: [ {...} ]
-							{ $unwind: '$memberData' }, // massivni obyektga: [ {...} ] → {...}
+							{ $skip: (input.page - 1) * input.limit }, // skip the previous pages
+							{ $limit: input.limit }, // the number of items on this page
+							// meLiked — in later lessons
+							lookupMember, // join the author → memberData: [ {...} ]
+							{ $unwind: '$memberData' }, // array to object: [ {...} ] → {...}
 						],
-						metaCounter: [{ $count: 'total' }], // jami maqolalar soni
+						metaCounter: [{ $count: 'total' }], // total number of articles
 					},
 				},
 			])
@@ -135,7 +135,7 @@ export class BoardArticleService {
 
 	public async getAllBoardArticlesByAdmin(input: AllBoardArticlesInquiry): Promise<BoardArticles> {
 		const { articleStatus, articleCategory } = input.search;
-		const match: T = {}; // bo'sh — admin uchun cheklov yo'q, DELETE ham ko'rinadi
+		const match: T = {}; // empty — no restriction for the admin, DELETE is visible too
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
 		if (articleStatus) match.articleStatus = articleStatus;
@@ -158,7 +158,7 @@ export class BoardArticleService {
 				},
 			])
 			.exec();
-		// aggregate doim massiv qaytaradi → .length bilan tekshiramiz (Yahyoda !result edi, u hech qachon ishlamaydi)
+		// aggregate always returns an array → check with .length (Yahyo's version used !result, which never works)
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		return result[0];
@@ -167,14 +167,14 @@ export class BoardArticleService {
 	public async updateBoardArticleByAdmin(input: BoardArticleUpdate): Promise<BoardArticle> {
 		const { _id, articleStatus } = input;
 
-		// memberId sharti yo'q — admin istalgan maqolani yangilaydi
+		// no memberId condition — the admin updates any article
 		const result = await this.boardArticleModel
 			.findOneAndUpdate({ _id: _id, articleStatus: BoardArticleStatus.ACTIVE }, input, { new: true })
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
 		if (articleStatus === BoardArticleStatus.DELETE) {
-			// result.memberId — maqola MUALLIFI (admin emas) ning soni -1
+			// result.memberId — the article's AUTHOR (not the admin) gets -1
 			await this.memberService.memberStatsEditor({
 				_id: result.memberId,
 				targetKey: 'memberArticles',
@@ -186,15 +186,15 @@ export class BoardArticleService {
 	}
 
 	public async removeBoardArticleByAdmin(articleId: ObjectId): Promise<BoardArticle> {
-		// faqat oldin DELETE qilingan maqola — aktivini tasodifan o'chirib bo'lmaydi
+		// only an article already set to DELETE — an active one can't be removed by accident
 		const search: T = { _id: articleId, articleStatus: BoardArticleStatus.DELETE };
-		const result = await this.boardArticleModel.findOneAndDelete(search).exec(); // bazadan butunlay o'chiradi
+		const result = await this.boardArticleModel.findOneAndDelete(search).exec(); // permanently removes it from the database
 		if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
 
-		return result; // memberArticles bu yerda kamaymaydi — DELETE paytida allaqachon -1 bo'lgan
+		return result; // memberArticles doesn't decrease here — it already got -1 when set to DELETE
 	}
 
-	// universal hisoblagich: istalgan raqamli maydonni $inc bilan o'zgartiradi
+	// universal counter: changes any numeric field with $inc
 	public async boardArticleStatsEditor(input: StatisticModifier): Promise<BoardArticle> {
 		const { _id, targetKey, modifier } = input;
 		return await this.boardArticleModel

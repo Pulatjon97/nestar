@@ -10,13 +10,13 @@ import { BoardArticleModule } from '../board-article/board-article.module';
 
 @Module({
 	imports: [
-		// 'Comment' nomi bilan sxemani ro'yxatdan o'tkazamiz → service'da @InjectModel('Comment')
+		// Register the schema under the name 'Comment' → the service gets it with @InjectModel('Comment')
 		MongooseModule.forFeature([{ name: 'Comment', schema: CommentSchema }]),
-		AuthModule, // guard'lar uchun (AuthService)
-		// comment 3 xil narsaga yoziladi: member, property, maqola.
-		// har birining comment hisoblagichini oshirish uchun ularning service'lari kerak:
+		AuthModule, // for the guards (AuthService)
+		// a comment can be written on 3 kinds of things: a member, a property, an article.
+		// to increase each one's comment counter we need their services:
 		MemberModule, // → memberStatsEditor (memberComments)
-		PropertyModule, // → propertyStatsEditor (propertyComments) — shuning uchun PropertyModule exports qildik
+		PropertyModule, // → propertyStatsEditor (propertyComments) — that's why we exported PropertyModule
 		BoardArticleModule, // → boardArticleStatsEditor (articleComments)
 	],
 	providers: [CommentResolver, CommentService],
