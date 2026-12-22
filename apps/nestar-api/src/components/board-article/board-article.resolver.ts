@@ -21,19 +21,19 @@ import { shapeIntoMongoObjectId } from '../../libs/config';
 export class BoardArticleResolver {
 	constructor(private readonly boardArticleService: BoardArticleService) {}
 
-	// Write an article: ANY logged-in member (USER or AGENT) → AuthGuard
-	// (for property it was AGENT only → RolesGuard)
+	// Maqola yozish: login qilgan HAR QANDAY member (USER ham, AGENT ham) → AuthGuard
+	// (property'da faqat AGENT edi → RolesGuard)
 	@UseGuards(AuthGuard)
 	@Mutation(() => BoardArticle)
 	public async createBoardArticle(
 		@Args('input') input: BoardArticleInput,
-		@AuthMember('_id') memberId: ObjectId, // author — from the token, not from the input
+		@AuthMember('_id') memberId: ObjectId, // muallif — tokendan, input'dan emas
 	): Promise<BoardArticle> {
 		console.log('Mutation: createBoardArticle');
 		return await this.boardArticleService.createBoardArticle(memberId, input);
 	}
 
-	// One article: anyone can view it; if logged in, memberId is passed (to record the view), otherwise null
+	// Bitta maqola: hamma ko'ra oladi; login bo'lsa memberId keladi (view yozish uchun), bo'lmasa null
 	@UseGuards(WithoutGuard)
 	@Query(() => BoardArticle)
 	public async getBoardArticle(
@@ -45,7 +45,7 @@ export class BoardArticleResolver {
 		return await this.boardArticleService.getBoardArticle(memberId, articleId);
 	}
 
-	// Edit or delete an article (articleStatus: DELETE): only the logged-in author
+	// Maqolani tahrirlash yoki o'chirish (articleStatus: DELETE): faqat login qilgan muallif
 	@UseGuards(AuthGuard)
 	@Mutation(() => BoardArticle)
 	public async updateBoardArticle(
@@ -57,7 +57,7 @@ export class BoardArticleResolver {
 		return await this.boardArticleService.updateBoardArticle(memberId, input);
 	}
 
-	// List of articles: anyone can view
+	// Maqolalar ro'yxati: hamma ko'ra oladi
 	@UseGuards(WithoutGuard)
 	@Query(() => BoardArticles)
 	public async getBoardArticles(
@@ -68,9 +68,21 @@ export class BoardArticleResolver {
 		return await this.boardArticleService.getBoardArticles(memberId, input);
 	}
 
+	// like / unlike (toggle) — login qilgan har qanday member
+	@UseGuards(AuthGuard)
+	@Mutation(() => BoardArticle)
+	public async likeTargetBoardArticle(
+		@Args('articleId') input: string,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<BoardArticle> {
+		console.log('Mutation: likeTargetBoardArticle');
+		const likeRefId = shapeIntoMongoObjectId(input);
+		return await this.boardArticleService.likeTargetBoardArticle(memberId, likeRefId);
+	}
+
 	/** ADMIN **/
 
-	// Admin: articles with every status (DELETE included)
+	// Admin: barcha statusdagi maqolalar (DELETE ham)
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Query(() => BoardArticles)
@@ -82,8 +94,8 @@ export class BoardArticleResolver {
 		return await this.boardArticleService.getAllBoardArticlesByAdmin(input);
 	}
 
-	// Admin: updates any author's article
-	// @UseGuards(RolesGuard) is required! Without it @Roles checks nothing
+	// Admin: istalgan muallifning maqolasini yangilaydi
+	// @UseGuards(RolesGuard) shart! Usiz @Roles hech narsani tekshirmaydi
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => BoardArticle)
@@ -96,7 +108,7 @@ export class BoardArticleResolver {
 		return await this.boardArticleService.updateBoardArticleByAdmin(input);
 	}
 
-	// Admin: permanently removes a soft-deleted article from the database
+	// Admin: soft delete qilingan maqolani bazadan butunlay o'chiradi
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => BoardArticle)

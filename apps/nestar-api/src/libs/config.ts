@@ -30,6 +30,24 @@ export const shapeIntoMongoObjectId = (target: any) => {  // String id -> Object
 	return typeof target === 'string' ? new ObjectId(target) : target;
 };
 
+export const lookupFollowingData = {  // Followings list: joins the followed member as followingData
+	$lookup: {
+		from: 'members',
+		localField: 'followingId',
+		foreignField: '_id',
+		as: 'followingData',
+	},
+};
+
+export const lookupFollowerData = {  // Followers list: joins the follower as followerData
+	$lookup: {
+		from: 'members',
+		localField: 'followerId',
+		foreignField: '_id',
+		as: 'followerData',
+	},
+};
+
 export const lookupMember = {  // Reusable $lookup stage: joins the owner as memberData
 	$lookup: {
 		from: 'members',  // Collection to join
