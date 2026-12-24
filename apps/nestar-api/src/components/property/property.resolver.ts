@@ -6,6 +6,7 @@ import { Properties, Property } from '../../libs/dto/property/property';
 import {
 	AgentPropertiesInquiry,
 	AllPropertiesInquiry,
+	OrdinaryInquiry,
 	PropertiesInquiry,
 	PropertyInput,
 } from '../../libs/dto/property/property.input';
@@ -68,6 +69,29 @@ export class PropertyResolver {
 		return await this.propertyService.getProperties(memberId, input);
 	}
 
+	// MEN like bosgan uylar ro'yxati.
+	// AuthGuard: "men" kimligini bilish shart — mehmonning sevimlilari bo'lmaydi
+	@UseGuards(AuthGuard)
+	@Query(() => Properties)
+	public async getFavorites(
+		@Args('input') input: OrdinaryInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Properties> {
+		console.log('Query: getFavorites');
+		return await this.propertyService.getFavorites(memberId, input);
+	}
+
+	// MEN ko'rgan uylar ro'yxati
+	@UseGuards(AuthGuard)
+	@Query(() => Properties)
+	public async getVisited(
+		@Args('input') input: OrdinaryInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Properties> {
+		console.log('Query: getVisited');
+		return await this.propertyService.getVisited(memberId, input);
+	}
+
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
 	@Query(() => Properties)
@@ -79,7 +103,9 @@ export class PropertyResolver {
 		return await this.propertyService.getAgentProperties(memberId, input);
 	}
 
-	// like / unlike (toggle) — login qilgan har qanday member
+	// LIKE / UNLIKE — bitta API ikkala ishni qiladi (toggle):
+	// 1-marta chaqirilsa like qo'yadi, 2-marta chaqirilsa olib tashlaydi.
+	// AuthGuard: faqat login qilganlar (kim bosganini bilishimiz kerak)
 	@UseGuards(AuthGuard)
 	@Mutation(() => Property)
 	public async likeTargetProperty(

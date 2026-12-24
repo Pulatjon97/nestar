@@ -1,7 +1,7 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { IsIn, IsInt, IsNotEmpty, IsOptional, Length, Min } from 'class-validator';
-import type { ObjectId } from 'mongoose';
 import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum';
+import type { ObjectId } from 'mongoose';
 import { availableOptions, availablePropertySorts } from '../../config';
 import { Direction } from '../../enums/common.enum';
 
@@ -19,7 +19,7 @@ export class PropertyInput {
 	@Length(3, 100)
 	@Field(() => String)
 	propertyAddress: string;
- 
+
 	@IsNotEmpty()
 	@Length(3, 100)
 	@Field(() => String)
@@ -70,7 +70,7 @@ export class PropertyInput {
 }
 
 @InputType()
-export class PricesRange {  // A min-max price filter
+export class PricesRange {
 	@Field(() => Int)
 	start: number;
 
@@ -79,7 +79,7 @@ export class PricesRange {  // A min-max price filter
 }
 
 @InputType()
-export class SquaresRange {  // A min-max size filter
+export class SquaresRange {
 	@Field(() => Int)
 	start: number;
 
@@ -88,7 +88,7 @@ export class SquaresRange {  // A min-max size filter
 }
 
 @InputType()
-export class PeriodsRange {  // A from-to date filter (createdAt)
+export class PeriodsRange {
 	@Field(() => Date)
 	start: Date;
 
@@ -97,31 +97,31 @@ export class PeriodsRange {  // A from-to date filter (createdAt)
 }
 
 @InputType()
-class PISearch {  // Search filters for getProperties (not exported: only used inside this file)
+class PISearch {
 	@IsOptional()
 	@Field(() => String, { nullable: true })
 	memberId?: ObjectId;
 
 	@IsOptional()
 	@Field(() => [PropertyLocation], { nullable: true })
-	locationList?: PropertyLocation[];  // e.g. [SEOUL, BUSAN]
+	locationList?: PropertyLocation[];
 
 	@IsOptional()
 	@Field(() => [PropertyType], { nullable: true })
-	typeList?: PropertyType[];  // e.g. [APARTMENT, VILLA]
+	typeList?: PropertyType[];
 
 	@IsOptional()
 	@Field(() => [Int], { nullable: true })
-	roomsList?: Number[];  // e.g. [2, 3]
+	roomsList?: Number[];
 
 	@IsOptional()
 	@Field(() => [Int], { nullable: true })
-	bedsList?: Number[];  // e.g. [1, 2]
+	bedsList?: Number[];
 
 	@IsOptional()
-	@IsIn(availableOptions, { each: true })  // Each option must be propertyBarter or propertyRent
+	@IsIn(availableOptions, { each: true })
 	@Field(() => [String], { nullable: true })
-	options?: string[];  // Boolean fields that must be true (combined with $or)
+	options?: string[];
 
 	@IsOptional()
 	@Field(() => PricesRange, { nullable: true })
@@ -137,101 +137,116 @@ class PISearch {  // Search filters for getProperties (not exported: only used i
 
 	@IsOptional()
 	@Field(() => String, { nullable: true })
-	text?: string;  // Searched inside propertyTitle
+	text?: string;
 }
 
 @InputType()
-export class PropertiesInquiry {  // Input of getProperties: paging + sort + filters
+export class PropertiesInquiry {
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	page: number;  // Which page (starts at 1)
+	page: number;
 
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	limit: number;  // How many items per page
+	limit: number;
 
 	@IsOptional()
-	@IsIn(availablePropertySorts)  // Only fields listed in config.ts can be sorted by
+	@IsIn(availablePropertySorts)
 	@Field(() => String, { nullable: true })
-	sort?: string;  // Field to sort by; default createdAt
+	sort?: string;
 
 	@IsOptional()
 	@Field(() => Direction, { nullable: true })
-	direction?: Direction;  // ASC (1) or DESC (-1); default DESC
+	direction?: Direction;
 
 	@IsNotEmpty()
 	@Field(() => PISearch)
-	search: PISearch;  // Required, but can be an empty object {}
+	search: PISearch;
 }
 
 @InputType()
-class APISearch {  // Agent filter: only by status
+class APISearch {
 	@IsOptional()
 	@Field(() => PropertyStatus, { nullable: true })
 	propertyStatus?: PropertyStatus;
 }
 
 @InputType()
-export class AgentPropertiesInquiry {  // Input of getAgentProperties
+export class AgentPropertiesInquiry {
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	page: number;  // Which page (starts at 1)
+	page: number;
 
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	limit: number;  // How many items per page
+	limit: number;
 
 	@IsOptional()
-	@IsIn(availablePropertySorts)  // Only fields listed in config.ts can be sorted by
+	@IsIn(availablePropertySorts)
 	@Field(() => String, { nullable: true })
-	sort?: string;  // Field to sort by; default createdAt
+	sort?: string;
 
 	@IsOptional()
 	@Field(() => Direction, { nullable: true })
-	direction?: Direction;  // ASC (1) or DESC (-1); default DESC
+	direction?: Direction;
 
 	@IsNotEmpty()
 	@Field(() => APISearch)
-	search: APISearch;  // {} = all of the agent's properties except DELETE
+	search: APISearch;
 }
 
 @InputType()
-class ALPISearch {  // Admin filters: status and locations
+class ALPISearch {
 	@IsOptional()
 	@Field(() => PropertyStatus, { nullable: true })
 	propertyStatus?: PropertyStatus;
 
 	@IsOptional()
 	@Field(() => [PropertyLocation], { nullable: true })
-	propertyLocationList?: PropertyLocation[];  // Admin can filter by several locations
+	propertyLocationList?: PropertyLocation[];
 }
 
 @InputType()
-export class AllPropertiesInquiry {  // Input of getAllPropertiesByAdmin
+export class AllPropertiesInquiry {
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	page: number;  // Which page (starts at 1)
+	page: number;
 
 	@IsNotEmpty()
 	@Min(1)
 	@Field(() => Int)
-	limit: number;  // How many items per page
+	limit: number;
 
 	@IsOptional()
-	@IsIn(availablePropertySorts)  // Only fields listed in config.ts can be sorted by
+	@IsIn(availablePropertySorts)
 	@Field(() => String, { nullable: true })
-	sort?: string;  // Field to sort by; default createdAt
+	sort?: string;
 
 	@IsOptional()
 	@Field(() => Direction, { nullable: true })
-	direction?: Direction;  // ASC (1) or DESC (-1); default DESC
+	direction?: Direction;
 
 	@IsNotEmpty()
 	@Field(() => ALPISearch)
-	search: ALPISearch;  // {} = every property in the database
+	search: ALPISearch;
+}
+
+// ORDINARY INQUIRY — "oddiy so'rov": faqat sahifalash (page, limit).
+// search va sort yo'q: getFavorites / getVisited'da kimning ro'yxati ekani tokendan ma'lum
+@InputType()
+export class OrdinaryInquiry {
+	@IsNotEmpty()
+	@Min(1)
+	@Field(() => Int)
+	page: number;
+
+	@IsNotEmpty()
+	@Min(1)
+	@Field(() => Int)
+	limit: number;
 }

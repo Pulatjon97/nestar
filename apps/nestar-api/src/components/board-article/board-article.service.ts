@@ -12,7 +12,7 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import { BoardArticleStatus } from '../../libs/enums/board-article.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { StatisticModifier, T } from '../../libs/types/common';
-import { lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
+import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
 import { MemberService } from '../member/member.service';
 import { ViewService } from '../view/view.service';
 import { LikeService } from '../like/like.service';
@@ -67,7 +67,8 @@ export class BoardArticleService {
 				targetBoardArticle.articleViews++; // qo'ldagi obyektda ham +1 (u oshirishdan oldin olingan)
 			}
 
-			// meLiked: ko'rayotgan member shu maqolaga like bosganmi?
+			// meLiked: "MEN shu maqolaga like bosganmanmi?" → frontend yurakchani qizil yoki bo'sh qiladi
+			// (faqat login qilganlarga — shu if(memberId) ichida; mehmon uchun meLiked bo'lmaydi)
 			const likeInput = { memberId: memberId, likeRefId: articleId, likeGroup: LikeGroup.ARTICLE };
 			targetBoardArticle.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
@@ -123,7 +124,7 @@ export class BoardArticleService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit }, // oldingi sahifalarni tashlab ketish
 							{ $limit: input.limit }, // shu sahifadagi miqdor
-							// meLiked — keyingi darslarda
+							lookupAuthMemberLiked(memberId), // MEN shu maqolaga like bosganmanmi? → meLiked
 							lookupMember, // muallifni ulash → memberData: [ {...} ]
 							{ $unwind: '$memberData' }, // massivni obyektga: [ {...} ] → {...}
 						],
@@ -137,8 +138,13 @@ export class BoardArticleService {
 		return result[0]; // { list, metaCounter }
 	}
 
+	// LIKE TARGET BOARD ARTICLE — 3 qadam:
+	//   1) maqola bormi va ACTIVE'mi? (yo'q narsaga like bosib bo'lmaydi)
+	//   2) LikeService.toggleLike → like qo'yadi yoki olib tashlaydi, +1 / -1 qaytaradi
+	//   3) shu +1 / -1 ni articleLikes hisoblagichiga qo'shamiz ($inc)
+	// Natija: yangilangan maqola (articleLikes soni bilan) frontendga qaytadi
 	public async likeTargetBoardArticle(memberId: ObjectId, likeRefId: ObjectId): Promise<BoardArticle> {
-		// 1. faqat ACTIVE maqolaga like bosish mumkin
+		// 1) maqola bormi va ACTIVE'mi? (sotilgan/o'chirilganiga like bosib bo'lmaydi)
 		const target = await this.boardArticleModel
 			.findOne({ _id: likeRefId, articleStatus: BoardArticleStatus.ACTIVE })
 			.exec();
@@ -150,9 +156,9 @@ export class BoardArticleService {
 			likeGroup: LikeGroup.ARTICLE,
 		};
 
-		// 2. LIKE TOGGLE via Like module
+		// 2) toggle: oldin bosgan bo'lsa -1 (unlike), bosmagan bo'lsa +1 (like)
 		const modifier = await this.likeService.toggleLike(input);
-		// 3. articleLikes +1 yoki -1
+		// 3) articleLikes += modifier
 		const result = await this.boardArticleStatsEditor({ _id: likeRefId, targetKey: 'articleLikes', modifier: modifier });
 
 		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);

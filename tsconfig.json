@@ -28,7 +28,7 @@
   "files": [],
   "references": [
     {
-      "path": "./apps/nestar/tsconfig.app.json"
+      "path": "./apps/nestar-api/tsconfig.app.json"
     },
     {
       "path": "./apps/nestar-batch/tsconfig.app.json"
