@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "declaration": false,
-    "rootDir": "./src",
+    "rootDir": "../..",
     "outDir": "../../dist/apps/nestar-batch",
     "tsBuildInfoFile": "../../dist/apps/nestar-batch/tsconfig.app.tsbuildinfo"
   },
