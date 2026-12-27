@@ -6,11 +6,11 @@ import type { ObjectId } from 'mongoose';
 class FollowSearch {
 	@IsOptional()
 	@Field(() => String, { nullable: true })
-	followingId?: ObjectId; // getMemberFollowers uchun: KIMNING kuzatuvchilari
+	followingId?: ObjectId; // for getMemberFollowers: WHOSE followers
 
 	@IsOptional()
 	@Field(() => String, { nullable: true })
-	followerId?: ObjectId; // getMemberFollowings uchun: KIM kuzatayotganlar ro'yxati
+	followerId?: ObjectId; // for getMemberFollowings: WHOSE followings (the people this member follows)
 }
 
 @InputType()

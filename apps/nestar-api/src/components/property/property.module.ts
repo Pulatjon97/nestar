@@ -17,6 +17,6 @@ import { LikeModule } from '../like/like.module';
 		LikeModule,
 	],
 	providers: [PropertyResolver, PropertyService],
-	exports: [PropertyService], // CommentService propertyComments hisoblagichi uchun PropertyService'ni ishlatadi
+	exports: [PropertyService], // CommentService uses PropertyService for the propertyComments counter
 })
 export class PropertyModule {}

@@ -3,7 +3,7 @@ import type { ObjectId } from 'mongoose';
 import { Member, TotalCounter } from '../member/member';
 import { MeLiked } from '../like/like';
 
-// "Men shu memberni kuzatyapmanmi?" — getMember javobida qaytadi (frontend "Follow / Following" tugmasi)
+// "Do I follow this member?" — returned in the getMember response (the frontend "Follow / Following" button)
 @ObjectType()
 export class MeFollowed {
 	@Field(() => String)
@@ -16,7 +16,7 @@ export class MeFollowed {
 	myFollowing: boolean;
 }
 
-// Follow hujjati — followers ro'yxatidagi bitta element (followerData bilan)
+// A Follow document — one item in the followers list (with followerData)
 @ObjectType()
 export class Follower {
 	@Field(() => String)
@@ -46,7 +46,7 @@ export class Follower {
 	followerData?: Member;
 }
 
-// Follow hujjati — followings ro'yxatidagi bitta element (followingData bilan)
+// A Follow document — one item in the followings list (with followingData)
 @ObjectType()
 export class Following {
 	@Field(() => String)

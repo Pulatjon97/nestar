@@ -13,19 +13,19 @@ import { shapeIntoMongoObjectId } from '../../libs/config';
 export class FollowResolver {
 	constructor(private readonly followService: FollowService) {}
 
-	// kuzatishni boshlash — login qilgan member
+	// start following — a logged-in member
 	@UseGuards(AuthGuard)
 	@Mutation(() => Follower)
 	public async subscribe(
-		@Args('input') input: string, // KIMNI kuzatmoqchi (followingId)
-		@AuthMember('_id') memberId: ObjectId, // KIM kuzatyapti (followerId) — tokendan
+		@Args('input') input: string, // WHO they want to follow (followingId)
+		@AuthMember('_id') memberId: ObjectId, // WHO is following (followerId) — from the token
 	): Promise<Follower> {
 		console.log('Mutation: subscribe');
 		const followingId = shapeIntoMongoObjectId(input);
 		return await this.followService.subscribe(memberId, followingId);
 	}
 
-	// kuzatishni to'xtatish
+	// stop following
 	@UseGuards(AuthGuard)
 	@Mutation(() => Follower)
 	public async unsubscribe(
@@ -37,7 +37,7 @@ export class FollowResolver {
 		return await this.followService.unsubscribe(memberId, followingId);
 	}
 
-	// X kimlarni kuzatyapti? — search.followerId = X
+	// whom does X follow? — search.followerId = X
 	@UseGuards(WithoutGuard)
 	@Query(() => Followings)
 	public async getMemberFollowings(
@@ -46,11 +46,11 @@ export class FollowResolver {
 	): Promise<Followings> {
 		console.log('Query: getMemberFollowings');
 		const { followerId } = input.search;
-		input.search.followerId = shapeIntoMongoObjectId(followerId); // aggregation uchun string → ObjectId
+		input.search.followerId = shapeIntoMongoObjectId(followerId); // string → ObjectId for aggregation
 		return await this.followService.getMemberFollowings(memberId, input);
 	}
 
-	// X ni kimlar kuzatyapti? — search.followingId = X
+	// who follows X? — search.followingId = X
 	@UseGuards(WithoutGuard)
 	@Query(() => Followers)
 	public async getMemberFollowers(

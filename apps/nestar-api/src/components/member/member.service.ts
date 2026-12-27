@@ -21,9 +21,6 @@ import { lookupAuthMemberLiked } from '../../libs/config';
 export class MemberService {
 	constructor(
 		@InjectModel('Member') private readonly memberModel: Model<Member>,
-		// Follow modelini TO'G'RIDAN-TO'G'RI olamiz (FollowService orqali emas).
-		// Sababi: FollowModule allaqachon MemberModule'ni ishlatadi. Agar MemberModule ham FollowModule'ni
-		// ishlatsa — ikkalasi bir-birini kutib qoladi (circular dependency) va server ishga tushmaydi.
 		@InjectModel('Follow') private readonly followModel: Model<Follower | Following>,
 		private readonly authService: AuthService,
 		private readonly viewService: ViewService,
@@ -98,48 +95,35 @@ export class MemberService {
 				targetMember.memberViews++;
 			}
 
-			// meLiked: "MEN shu memberga like bosganmanmi?" → frontend yurakchani qizil yoki bo'sh qiladi
-			// (faqat login qilganlarga — shu if(memberId) ichida; mehmon uchun meLiked bo'lmaydi)
 			const likeInput = { memberId: memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER };
 			targetMember.meLiked = await this.likeService.checkLikeExistence(likeInput);
 
-			// meFollowed: "MEN shu odamni kuzatyapmanmi?" → frontend tugmani "Follow" yoki "Following" qiladi
 			targetMember.meFollowed = await this.checkSubscription(memberId, targetId);
 		}
 
 		return targetMember;
 	}
 
-	// Goga (followerId) Martinni (followingId) kuzatyaptimi? — faqat TEKSHIRADI
-	// kuzatyapti → [{ ..., myFollowing: true }], yo'q → []
 	private async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
 		const result = await this.followModel.findOne({ followingId: followingId, followerId: followerId }).exec();
 		return result ? [{ followerId: followerId, followingId: followingId, myFollowing: true }] : [];
 	}
 
-	// LIKE TARGET MEMBER — 3 qadam:
-	//   1) member bormi va ACTIVE'mi? (yo'q narsaga like bosib bo'lmaydi)
-	//   2) LikeService.toggleLike → like qo'yadi yoki olib tashlaydi, +1 / -1 qaytaradi
-	//   3) shu +1 / -1 ni memberLikes hisoblagichiga qo'shamiz ($inc)
-	// Natija: yangilangan member (memberLikes soni bilan) frontendga qaytadi
 	public async likeTargetMember(memberId: ObjectId, likeRefId: ObjectId): Promise<Member> {
-		// 1) like bosilayotgan member bormi? (likeRefId = o'sha memberning _id si)
 		const target = await this.memberModel.findOne({ _id: likeRefId, memberStatus: MemberStatus.ACTIVE }).exec();
 		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		const input: LikeInput = {
-			memberId: memberId, // KIM bosdi (tokendan — soxtalashtirib bo'lmaydi)
-			likeRefId: likeRefId, // KIMGA bosildi
+			memberId: memberId,
+			likeRefId: likeRefId,
 			likeGroup: LikeGroup.MEMBER,
 		};
 
-		// 2) toggle: oldin bosgan bo'lsa -1 (unlike), bosmagan bo'lsa +1 (like)
 		const modifier = await this.likeService.toggleLike(input);
-		// 3) o'sha memberning memberLikes soni += modifier
 		const result = await this.memberStatsEditor({ _id: likeRefId, targetKey: 'memberLikes', modifier: modifier });
 
 		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
-		return result; // yangilangan member (memberLikes bilan)
+		return result; // the updated member (with memberLikes)
 	}
 
 	public async getAgents(memberId: ObjectId, input: AgentsInquiry): Promise<Members> {
@@ -159,7 +143,7 @@ export class MemberService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
-							lookupAuthMemberLiked(memberId), // MEN shu agentga like bosganmanmi? → meLiked
+							lookupAuthMemberLiked(memberId),
 						],
 						metaCounter: [{ $count: 'total' }],
 					},

@@ -13,7 +13,7 @@ import FollowSchema from '../../schemas/Follow.model';
 @Module({
 	imports: [
 		MongooseModule.forFeature([{ name: 'Member', schema: MemberSchema }]),
-		MongooseModule.forFeature([{ name: 'Follow', schema: FollowSchema }]), // checkSubscription (meFollowed) uchun
+		MongooseModule.forFeature([{ name: 'Follow', schema: FollowSchema }]), // for checkSubscription (meFollowed)
 		AuthModule,
 		ViewModule,
 		LikeModule,

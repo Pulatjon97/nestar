@@ -59,7 +59,7 @@ export class PropertyResolver {
 		return await this.propertyService.updateProperty(memberId, input);
 	}
 
-	@UseGuards(WithoutGuard)
+	@UseGuards(WithoutGuard) 
 	@Query(() => Properties)
 	public async getProperties(
 		@Args('input') input: PropertiesInquiry,
@@ -69,8 +69,6 @@ export class PropertyResolver {
 		return await this.propertyService.getProperties(memberId, input);
 	}
 
-	// MEN like bosgan uylar ro'yxati.
-	// AuthGuard: "men" kimligini bilish shart — mehmonning sevimlilari bo'lmaydi
 	@UseGuards(AuthGuard)
 	@Query(() => Properties)
 	public async getFavorites(
@@ -81,7 +79,6 @@ export class PropertyResolver {
 		return await this.propertyService.getFavorites(memberId, input);
 	}
 
-	// MEN ko'rgan uylar ro'yxati
 	@UseGuards(AuthGuard)
 	@Query(() => Properties)
 	public async getVisited(
@@ -103,9 +100,6 @@ export class PropertyResolver {
 		return await this.propertyService.getAgentProperties(memberId, input);
 	}
 
-	// LIKE / UNLIKE — bitta API ikkala ishni qiladi (toggle):
-	// 1-marta chaqirilsa like qo'yadi, 2-marta chaqirilsa olib tashlaydi.
-	// AuthGuard: faqat login qilganlar (kim bosganini bilishimiz kerak)
 	@UseGuards(AuthGuard)
 	@Mutation(() => Property)
 	public async likeTargetProperty(

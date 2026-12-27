@@ -27,8 +27,6 @@ export class ViewService {
 		return await this.viewModel.findOne(search).exec();
 	}
 
-	// GET VISITED — "MEN ko'rgan uylar".
-	// LikeService'dagi getFavoriteProperties bilan bir xil, faqat likes o'rniga views'dan boshlaymiz
 	public async getVisitedProperties(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
 		const { page, limit } = input;
 		const match: T = { viewGroup: ViewGroup.PROPERTY, memberId: memberId };
@@ -36,22 +34,22 @@ export class ViewService {
 		const data: T = await this.viewModel
 			.aggregate([
 				{ $match: match },
-				{ $sort: { updatedAt: -1 } }, // oxirgisi birinchi
+				{ $sort: { updatedAt: -1 } },
 				{
 					$lookup: {
 						from: 'properties',
-						localField: 'viewRefId', // view hujjatidagi uy id'si
-						foreignField: '_id', // uyning o'z id'si
+						localField: 'viewRefId',
+						foreignField: '_id',
 						as: 'visitedProperty',
 					},
 				},
-				{ $unwind: '$visitedProperty' }, // [uy] → uy (bazadan butunlay o'chirilgan uy shu yerda tushib qoladi)
+				{ $unwind: '$visitedProperty' },
 				{
 					$facet: {
 						list: [
 							{ $skip: (page - 1) * limit },
 							{ $limit: limit },
-							lookupVisited, // uyning egasi (agent) → visitedProperty.memberData
+							lookupVisited,
 							{ $unwind: '$visitedProperty.memberData' },
 						],
 						metaCounter: [{ $count: 'total' }],
@@ -60,7 +58,6 @@ export class ViewService {
 			])
 			.exec();
 
-		// view'lar ro'yxatidan faqat ichidagi uylarni ajratib olamiz
 		const result: Properties = { list: [], metaCounter: data[0].metaCounter };
 		result.list = data[0].list.map((ele: T) => ele.visitedProperty);
 

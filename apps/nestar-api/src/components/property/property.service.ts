@@ -65,8 +65,6 @@ export class PropertyService {
 				targetProperty.propertyViews++;
 			}
 
-			// meLiked: "MEN shu uyga like bosganmanmi?" → frontend yurakchani qizil yoki bo'sh qiladi
-			// (faqat login qilganlarga — shu if(memberId) ichida; mehmon uchun meLiked bo'lmaydi)
 			const likeInput = { memberId: memberId, likeRefId: propertyId, likeGroup: LikeGroup.PROPERTY };
 			targetProperty.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
@@ -116,7 +114,7 @@ export class PropertyService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
-							lookupAuthMemberLiked(memberId, '$_id'), // MEN shu uyga like bosganmanmi? → meLiked
+							lookupAuthMemberLiked(memberId, '$_id'),
 							lookupMember,
 							{ $unwind: '$memberData' },
 						],
@@ -161,12 +159,10 @@ export class PropertyService {
 		}
 	}
 
-	// like'lar "likes" kolleksiyasida → ishni LikeService'ga topshiramiz
 	public async getFavorites(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
 		return await this.likeService.getFavoriteProperties(memberId, input);
 	}
 
-	// ko'rishlar "views" kolleksiyasida → ishni ViewService'ga topshiramiz
 	public async getVisited(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
 		return await this.viewService.getVisitedProperties(memberId, input);
 	}
@@ -203,13 +199,7 @@ export class PropertyService {
 		return result[0];
 	}
 
-	// LIKE TARGET PROPERTY — 3 qadam:
-	//   1) uy bormi va ACTIVE'mi? (yo'q narsaga like bosib bo'lmaydi)
-	//   2) LikeService.toggleLike → like qo'yadi yoki olib tashlaydi, +1 / -1 qaytaradi
-	//   3) shu +1 / -1 ni propertyLikes hisoblagichiga qo'shamiz ($inc)
-	// Natija: yangilangan uy (propertyLikes soni bilan) frontendga qaytadi
 	public async likeTargetProperty(memberId: ObjectId, likeRefId: ObjectId): Promise<Property> {
-		// 1) uy bormi va ACTIVE'mi? (sotilgan/o'chirilganiga like bosib bo'lmaydi)
 		const target = await this.propertyModel.findOne({ _id: likeRefId, propertyStatus: PropertyStatus.ACTIVE }).exec();
 		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
@@ -219,9 +209,7 @@ export class PropertyService {
 			likeGroup: LikeGroup.PROPERTY,
 		};
 
-		// 2) toggle: oldin bosgan bo'lsa -1 (unlike), bosmagan bo'lsa +1 (like)
 		const modifier = await this.likeService.toggleLike(input);
-		// 3) propertyLikes += modifier
 		const result = await this.propertyStatsEditor({ _id: likeRefId, targetKey: 'propertyLikes', modifier: modifier });
 
 		if (!result) throw new InternalServerErrorException(Message.SOMETHING_WENT_WRONG);
@@ -256,7 +244,7 @@ export class PropertyService {
 			])
 			.exec();
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
-
+ 
 		return result[0];
 	}
 

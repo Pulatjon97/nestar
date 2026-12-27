@@ -75,12 +75,12 @@ export class MemberResolver {
 		return this.memberService.getAgents(memberId, input);
 	}
 
-	// like / unlike (toggle) — login qilgan har qanday member
+	// like / unlike (toggle) — any logged-in member
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
 	public async likeTargetMember(
-		@Args('memberId') input: string, // like bosilayotgan member
-		@AuthMember('_id') memberId: ObjectId, // like bosayotgan member (tokendan)
+		@Args('memberId') input: string, // the member being liked
+		@AuthMember('_id') memberId: ObjectId, // the member who is liking (from the token)
 	): Promise<Member> {
 		console.log('Mutation: likeTargetMember');
 		const likeRefId = shapeIntoMongoObjectId(input);
